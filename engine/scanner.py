@@ -187,6 +187,39 @@ class TradingScannerEngine:
             self._candle_history[symbol] = candles
 
             logger.info(f"Initialized candle history for {symbol} with {len(candles)} candles")
+            
+            # Immediately evaluate the last closed candle if we are starting fresh (IDLE)
+            # This ensures that if a setup just formed, we detect it immediately upon adding the coin.
+            if len(candles) >= 2 and symbol in self.states and self.states[symbol].state.value == "IDLE":
+                # The last candle from REST API is usually the currently forming one.
+                # The second to last is the last closed candle.
+                last_closed = candles[-2]
+                forming = candles[-1]
+                
+                fake_kline_data = {
+                    'k': {
+                        'x': True,
+                        's': symbol + 'USDT' if not symbol.endswith('USDT') else symbol,
+                        't': int(last_closed['open_time'].timestamp() * 1000),
+                        'T': int(last_closed['close_time'].timestamp() * 1000),
+                        'o': str(last_closed['open']),
+                        'h': str(last_closed['high']),
+                        'l': str(last_closed['low']),
+                        'c': str(last_closed['close']),
+                        'v': str(last_closed['volume']),
+                        'q': str(last_closed['quote_volume']),
+                        'n': str(last_closed['trades']),
+                    }
+                }
+                
+                # Temporarily remove the forming candle and the last closed candle 
+                # so _process_kline_update can process and append the closed candle naturally.
+                self._candle_history[symbol] = candles[:-2]
+                await self._process_kline_update(symbol, fake_kline_data)
+                
+                # Restore the forming candle so indicators remain accurate for the next live update
+                self._candle_history[symbol].append(forming)
+                
         except Exception as e:
             logger.error(f"Failed to initialize candle history for {symbol}: {e}")
             # Initialize with empty list to avoid None errors

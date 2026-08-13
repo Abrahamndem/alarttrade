@@ -229,19 +229,19 @@ class NewGcdwCycleInvalidation(BaseInvalidation):
 
 
 class TimeExpireInvalidation(BaseInvalidation):
-    """Invalidate after 30 minutes if only Criteria 2 is active."""
+    """Invalidate after 4 hours if only Criteria 2 is active, then pick up again."""
 
     @property
     def id(self) -> str:
-        return "time_expire_30m"
+        return "time_expire_4h"
 
     @property
     def name(self) -> str:
-        return "30 Minute Expiration"
+        return "4 Hour Expiration"
 
     @property
     def description(self) -> str:
-        return "Signal expires 30 minutes after triggering (Criteria 2 isolated mode)."
+        return "Signal expires 4 hours after triggering (Criteria 2 isolated mode). After invalidation the scanner picks up again."
 
     def should_invalidate(self, analysis: Dict, state_data: Dict) -> bool:
         current_state = state_data.get("state")
@@ -257,8 +257,8 @@ class TimeExpireInvalidation(BaseInvalidation):
                 sig_time = signal_time
                 if sig_time.tzinfo is not None:
                     now = now.replace(tzinfo=timezone.utc)
-                if (now - sig_time).total_seconds() >= 30 * 60:
-                    logger.info("TimeExpireInvalidation: 30 minutes passed since signal triggered")
+                if (now - sig_time).total_seconds() >= 4 * 60 * 60:
+                    logger.info("TimeExpireInvalidation: 4 hours passed since signal triggered — invalidating and re-entering scan")
                     return True
         return False
 
@@ -294,27 +294,43 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
         gcdw_color = analysis.get("gcdw_color")
         sar_is_bearish = analysis.get("sar_is_bearish", False)
         close_price = analysis.get("close_price", 0)
+        high_price = analysis.get("high_price", 0)
         sma_25 = analysis.get("sma_25", 0)
 
-        # IDLE / WAITING_GREEN → GREEN_DETECTED (Wait for GCDW to form and turn green)
-        if current_state in ["IDLE", "WAITING_RED", "RED_DETECTED"]:
+        # WAITING_RED → Wait for it to turn Red before we can start waiting for Green
+        if current_state == "WAITING_RED":
+            if gcdw_color == "Red":
+                return "IDLE"
+            return None
+
+        # IDLE / RED_DETECTED → SETUP_PHASE (Wait for GCDW to form and turn green)
+        if current_state in ["IDLE", "RED_DETECTED"]:
             if gcdw_color == "Green":
                 logger.info("Criteria2: GCDW turned Green. Entering SETUP_PHASE.")
+                state_data["previous_high"] = high_price
                 return "SETUP_PHASE"
+            return None
 
-        # SETUP_PHASE → WAIT FOR FIRST CANDLE TO BREAK AND CLOSE WITH BEARISH SAR & BELOW 25 SMA
+        # SETUP_PHASE → check GCDW still green, then wait for Bearish SAR + close < 25 SMA
         if current_state == "SETUP_PHASE":
+            # Track highest high during setup for invalidation
+            state_data["previous_high"] = max(state_data.get("previous_high", 0), high_price)
+            # If GCDW flips Red, go back to IDLE (will be re-evaluated on next green)
+            if gcdw_color == "Red":
+                logger.info("Criteria2: GCDW turned Red during SETUP. Resetting.")
+                return "IDLE"
             if sar_is_bearish and sma_25 > 0:
                 if close_price < sma_25:
                     logger.info(f"Criteria2: Bearish SAR and Close ({close_price}) < 25 SMA ({sma_25}). SIGNAL ACTIVE.")
                     return "SIGNAL_ACTIVE"
+            return None
 
-        return current_state
+        return None
 
     def get_initial_state(self, analysis: Dict) -> str:
         gcdw_color = analysis.get("gcdw_color")
         if gcdw_color == "Green":
-            return "SETUP_PHASE"
+            return "WAITING_RED"
         return "IDLE"
 
 # ────────────────────────────────────────────

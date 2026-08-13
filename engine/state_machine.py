@@ -130,6 +130,8 @@ class ScannerState:
                 break
 
     def reset_to_idle(self):
+        # Reset to IDLE so that if the condition is still met on future 4H candles,
+        # it can re-trigger and alert the user again.
         self.state = CoinSignalState.IDLE
         self.signal_time = None
         self.previous_high = 0.0
