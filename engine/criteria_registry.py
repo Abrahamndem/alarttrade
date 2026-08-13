@@ -220,9 +220,23 @@ class NewGcdwCycleInvalidation(BaseInvalidation):
         current_state = state_data["state"]
         if current_state not in ["SETUP_PHASE", "SIGNAL_ACTIVE"]:
             return False
+            
+        criteria_ids = state_data.get("criteria_ids", [])
         previous_gcdw = state_data.get("current_gcdw_color")
         current_gcdw = analysis.get("gcdw_color")
+        
         if previous_gcdw == "Green" and current_gcdw == "Red":
+            # For Criteria 2, if we are in SETUP_PHASE and the breakdown candle
+            # turns GCDW Red simultaneously, we shouldn't invalidate before it triggers.
+            if "gcdw_bearish_trigger" in criteria_ids and len(criteria_ids) == 1:
+                if current_state == "SETUP_PHASE":
+                    sar_is_bearish = analysis.get("sar_is_bearish", False)
+                    close_price = analysis.get("close_price", 0)
+                    sma_25 = analysis.get("sma_25", 0)
+                    if sar_is_bearish and sma_25 > 0 and close_price < sma_25:
+                        logger.info("NewGcdwCycle: Green → Red detected but bypassed because Criteria 2 trigger is met on this candle.")
+                        return False
+                        
             logger.info(f"NewGcdwCycle: Green → Red detected")
             return True
         return False
@@ -315,14 +329,15 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
         if current_state == "SETUP_PHASE":
             # Track highest high during setup for invalidation
             state_data["previous_high"] = max(state_data.get("previous_high", 0), high_price)
-            # If GCDW flips Red, go back to IDLE (will be re-evaluated on next green)
-            if gcdw_color == "Red":
-                logger.info("Criteria2: GCDW turned Red during SETUP. Resetting.")
-                return "IDLE"
             if sar_is_bearish and sma_25 > 0:
                 if close_price < sma_25:
                     logger.info(f"Criteria2: Bearish SAR and Close ({close_price}) < 25 SMA ({sma_25}). SIGNAL ACTIVE.")
                     return "SIGNAL_ACTIVE"
+
+            # If GCDW flips Red without a trigger, go back to IDLE
+            if gcdw_color == "Red":
+                logger.info("Criteria2: GCDW turned Red during SETUP. Resetting.")
+                return "IDLE"
             return None
 
         return None

@@ -84,9 +84,9 @@ class ScannerState:
             inv_rule = INVALIDATION_REGISTRY.get(inv_id)
             if inv_rule and inv_rule.should_invalidate(analysis, state_data):
                 logger.info(
-                    f"[{self.symbol}] Invalidated by '{inv_rule.name}' — resetting to IDLE"
+                    f"[{self.symbol}] Invalidated by '{inv_rule.name}' — resetting state"
                 )
-                self.reset_to_idle()
+                self.reset_to_idle(analysis)
                 invalidated = True
                 break
 
@@ -129,9 +129,19 @@ class ScannerState:
             if not changed_this_iteration:
                 break
 
-    def reset_to_idle(self):
-        # Reset to IDLE so that if the condition is still met on future 4H candles,
+    def reset_to_idle(self, analysis: Optional[Dict] = None):
+        # Reset to base state so that if the condition is still met on future 4H candles,
         # it can re-trigger and alert the user again.
-        self.state = CoinSignalState.IDLE
         self.signal_time = None
         self.previous_high = 0.0
+        
+        if analysis and self.criteria_ids:
+            primary = CRITERIA_REGISTRY.get(self.criteria_ids[0])
+            if primary:
+                try:
+                    self.state = CoinSignalState(primary.get_initial_state(analysis))
+                    return
+                except ValueError:
+                    pass
+
+        self.state = CoinSignalState.IDLE
