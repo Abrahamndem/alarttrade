@@ -303,41 +303,6 @@ class NewGcdwCycleInvalidation(BaseInvalidation):
         return False
 
 
-class TimeExpireInvalidation(BaseInvalidation):
-    """Invalidate after 4 hours if only Criteria 2 is active, then pick up again."""
-
-    @property
-    def id(self) -> str:
-        return "time_expire_4h"
-
-    @property
-    def name(self) -> str:
-        return "4 Hour Expiration"
-
-    @property
-    def description(self) -> str:
-        return "Signal expires 4 hours after triggering (Criteria 2 isolated mode). After invalidation the scanner picks up again."
-
-    def should_invalidate(self, analysis: Dict, state_data: Dict) -> bool:
-        current_state = state_data.get("state")
-        signal_time = state_data.get("signal_time")
-        criteria_ids = state_data.get("criteria_ids", [])
-        
-        # Only apply if ONLY gcdw_bearish_trigger is selected
-        if "gcdw_bearish_trigger" in criteria_ids and len(criteria_ids) == 1:
-            if current_state == "SIGNAL_ACTIVE" and signal_time:
-                from datetime import datetime, timezone
-                # handle timezone awareness
-                now = datetime.utcnow()
-                sig_time = signal_time
-                if sig_time.tzinfo is not None:
-                    now = now.replace(tzinfo=timezone.utc)
-                if (now - sig_time).total_seconds() >= 4 * 60 * 60:
-                    logger.info("TimeExpireInvalidation: 4 hours passed since signal triggered — invalidating and re-entering scan")
-                    return True
-        return False
-
-
 class GcdwBearishTriggerCriteria(BaseCriteria):
     """
     4H GCDW Bearish Trigger Strategy (Gaussian Channel + PSAR + 25 SMA)
@@ -419,7 +384,6 @@ _gcdw_middle_line_break = GcdwMiddleLineBreakConfirmationCriteria()
 _gcdw_bearish_trigger = GcdwBearishTriggerCriteria()
 _price_break_high = PriceBreakHighInvalidation()
 _new_gcdw_cycle = NewGcdwCycleInvalidation()
-_time_expire = TimeExpireInvalidation()
 
 CRITERIA_REGISTRY: Dict[str, BaseCriteria] = {
     # _gcdw_sar_cloud.id: _gcdw_sar_cloud,
@@ -430,7 +394,6 @@ CRITERIA_REGISTRY: Dict[str, BaseCriteria] = {
 INVALIDATION_REGISTRY: Dict[str, BaseInvalidation] = {
     _price_break_high.id: _price_break_high,
     _new_gcdw_cycle.id: _new_gcdw_cycle,
-    _time_expire.id: _time_expire,
 }
 
 

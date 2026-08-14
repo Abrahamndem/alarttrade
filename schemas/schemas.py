@@ -54,7 +54,7 @@ class WatchlistCoinBase(BaseModel):
 
 class WatchlistCoinCreate(WatchlistCoinBase):
     criteria_ids: List[str] = ["gcdw_middle_line_break"]
-    invalidation_ids: List[str] = ["price_break_high", "new_gcdw_cycle"]
+    invalidation_ids: List[str] = []
 
 
 class WatchlistCoinResponse(WatchlistCoinBase):
@@ -62,7 +62,7 @@ class WatchlistCoinResponse(WatchlistCoinBase):
     signal_time: Optional[datetime] = None
     quality_score: Optional[float] = None
     criteria_ids: List[str] = ["gcdw_middle_line_break"]
-    invalidation_ids: List[str] = ["price_break_high", "new_gcdw_cycle"]
+    invalidation_ids: List[str] = []
     price: Optional[float] = None
     price_change_pct: Optional[float] = None
     volume_24h: Optional[float] = None

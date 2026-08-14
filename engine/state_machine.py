@@ -32,7 +32,7 @@ class ScannerState:
 
         # Which rules this coin uses (defaults to original rules)
         self.criteria_ids = criteria_ids or ["gcdw_middle_line_break"]
-        self.invalidation_ids = invalidation_ids or ["price_break_high", "new_gcdw_cycle"]
+        self.invalidation_ids = invalidation_ids or []
 
     def _build_state_data(self) -> Dict:
         """Build the state_data dict that criteria/invalidation classes read."""
