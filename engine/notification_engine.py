@@ -58,13 +58,14 @@ class NotificationEngine:
         except Exception as e:
             logger.error(f"Failed to initialize Firebase Admin SDK: {e}")
 
-    def send_signal_notification(self, symbol: str, tokens: List[str]):
+    def send_signal_notification(self, symbol: str, tokens: List[str], criteria_name: str = "Configured Setup"):
         """
         Sends an FCM notification to multiple device tokens indicating a valid setup.
         
         Args:
             symbol (str): The coin symbol (e.g., 'BTCUSDT').
             tokens (List[str]): List of FCM registration tokens for devices to notify.
+            criteria_name (str): The name of the criteria that triggered the alert.
         """
         if not self._initialized:
             logger.error("Cannot send notification: Firebase Admin SDK not initialized.")
@@ -78,10 +79,11 @@ class NotificationEngine:
             data={
                 "type": "SIGNAL_ACTIVE",
                 "symbol": symbol,
+                "criteria": criteria_name,
             },
             notification=messaging.Notification(
                 title="Trading Setup Detected",
-                body=f"Coin: {symbol}\nTimeframe: 4H\nTap to View Quality Analysis",
+                body=f"Coin: {symbol}\nSetup: {criteria_name}\nTimeframe: 4H\nTap to View Quality Analysis",
             ),
             # Optional Android specific configs to ensure it wakes the app / shows popups
             android=messaging.AndroidConfig(

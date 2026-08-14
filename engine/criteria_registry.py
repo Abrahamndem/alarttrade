@@ -180,7 +180,7 @@ class GcdwMiddleLineBreakConfirmationCriteria(BaseCriteria):
 
     @property
     def name(self) -> str:
-        return "4H GC Engulfing"
+        return "4H GC ENGULFING"
 
     @property
     def description(self) -> str:
@@ -320,7 +320,7 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
 
     @property
     def name(self) -> str:
-        return "4H Bearish Trigger (GCDW + SAR + 25 SMA)"
+        return "4H SMART MONEY"
 
     @property
     def description(self) -> str:

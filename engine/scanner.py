@@ -399,7 +399,15 @@ class TradingScannerEngine:
 
                         # Send Notifications
                         if fcm_tokens:
-                            notification_engine.send_signal_notification(symbol, fcm_tokens)
+                            from engine.criteria_registry import registry
+                            c_names = []
+                            for cid in state_machine.criteria_ids:
+                                criteria = registry.get_criteria(cid)
+                                if criteria:
+                                    c_names.append(criteria.name)
+                            criteria_str = ", ".join(c_names) if c_names else "Configured Setup"
+                            
+                            notification_engine.send_signal_notification(symbol, fcm_tokens, criteria_name=criteria_str)
                         else:
                             logger.info(f"No active FCM tokens to notify for {symbol}.")
 
