@@ -31,7 +31,7 @@ class ScannerState:
         self.current_gcdw_color = None
 
         # Which rules this coin uses (defaults to original rules)
-        self.criteria_ids = criteria_ids or ["gcdw_sar_cloud"]
+        self.criteria_ids = criteria_ids or ["gcdw_middle_line_break"]
         self.invalidation_ids = invalidation_ids or ["price_break_high", "new_gcdw_cycle"]
 
     def _build_state_data(self) -> Dict:
@@ -49,33 +49,14 @@ class ScannerState:
         if "previous_high" in state_data:
             self.previous_high = state_data["previous_high"]
 
-    def process_new_candle(
-        self,
-        close_price: float,
-        high_price: float,
-        gcdw_color: str,
-        sar_value: float,
-        sar_is_bearish: bool,
-        sma_25: float,
-        ichimoku_cloud_top: float,
-        ichimoku_cloud_bottom: float,
-    ):
+    def process_new_candle(self, analysis: Dict):
         """
         Process a new 4H candle through the modular state machine.
         """
-        self.last_price = close_price
-
-        # Build shared analysis dict (same shape as analyze_candle_data output)
-        analysis = {
-            "close_price": close_price,
-            "high_price": high_price,
-            "gcdw_color": gcdw_color,
-            "sar_value": sar_value,
-            "sar_is_bearish": sar_is_bearish,
-            "sma_25": sma_25,
-            "ichimoku_cloud_top": ichimoku_cloud_top,
-            "ichimoku_cloud_bottom": ichimoku_cloud_bottom,
-        }
+        self.last_price = analysis.get("close_price", 0)
+        
+        # Backward compatibility for current_gcdw_color
+        gcdw_color = analysis.get("gcdw_color")
 
         # ── 1. Check invalidation rules ──
         state_data = self._build_state_data()

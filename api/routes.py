@@ -285,7 +285,7 @@ async def get_watchlist(current_user: models.User = Depends(auth.get_current_use
             "state": coin.state,
             "signal_time": coin.signal_time,
             "quality_score": coin.quality_score,
-            "criteria_ids": coin.criteria_ids or ["gcdw_sar_cloud"],
+            "criteria_ids": coin.criteria_ids or ["gcdw_middle_line_break"],
             "invalidation_ids": coin.invalidation_ids or ["price_break_high", "new_gcdw_cycle"],
             "price": ticker["price"] if ticker else None,
             "price_change_pct": ticker["price_change_pct"] if ticker else None,

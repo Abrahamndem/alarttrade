@@ -164,6 +164,67 @@ class GcdwSarCloudCriteria(BaseCriteria):
         return "IDLE"
 
 
+class GcdwMiddleLineBreakConfirmationCriteria(BaseCriteria):
+    """
+    GCDW Middle-Line Break Confirmation
+    
+    1. A 4H candle must break above the GCDW Middle Line.
+    2. That breakout candle must close above the GCDW Middle Line.
+    3. The following 4H candle must open above the GCDW Middle Line.
+    4. Only after the following candle opens above the line is the breakout confirmed.
+    """
+
+    @property
+    def id(self) -> str:
+        return "gcdw_middle_line_break"
+
+    @property
+    def name(self) -> str:
+        return "GCDW Middle-Line Break Confirmation"
+
+    @property
+    def description(self) -> str:
+        return (
+            "4H candle breaks and closes above GCDW Middle Line, "
+            "then the next 4H candle opens above it to confirm."
+        )
+
+    def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
+        current_state = state_data["state"]
+        gcdw_value = analysis.get("gcdw_value")
+        
+        if gcdw_value is None:
+            return None
+            
+        close_price = analysis.get("close_price", 0)
+        open_price = analysis.get("open_price", 0)
+
+        # IDLE -> SETUP_PHASE (Candle N closes above GCDW)
+        if current_state in ["IDLE", "WAITING_RED", "RED_DETECTED"]:
+            if close_price > gcdw_value:
+                logger.info("GCDWMiddleLine: Candle N closed above GCDW. Entering SETUP_PHASE.")
+                return "SETUP_PHASE"
+            return None
+
+        # SETUP_PHASE -> SIGNAL_ACTIVE (Candle N+1 opens above GCDW)
+        if current_state == "SETUP_PHASE":
+            if open_price > gcdw_value:
+                logger.info("GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL ACTIVE.")
+                return "SIGNAL_ACTIVE"
+            else:
+                logger.info("GCDWMiddleLine: Candle N+1 opened below GCDW. Resetting to IDLE.")
+                return "IDLE"
+
+        return None
+
+    def get_initial_state(self, analysis: Dict) -> str:
+        gcdw_value = analysis.get("gcdw_value")
+        close_price = analysis.get("close_price", 0)
+        if gcdw_value is not None and close_price > gcdw_value:
+            return "SETUP_PHASE"
+        return "IDLE"
+
+
 # ────────────────────────────────────────────
 #  Invalidation Implementations
 # ────────────────────────────────────────────
@@ -345,7 +406,7 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
     def get_initial_state(self, analysis: Dict) -> str:
         gcdw_color = analysis.get("gcdw_color")
         if gcdw_color == "Green":
-            return "WAITING_RED"
+            return "SETUP_PHASE"
         return "IDLE"
 
 # ────────────────────────────────────────────
@@ -353,14 +414,16 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
 # ────────────────────────────────────────────
 
 # Instantiate all available rules
-_gcdw_sar_cloud = GcdwSarCloudCriteria()
+# _gcdw_sar_cloud = GcdwSarCloudCriteria()
+_gcdw_middle_line_break = GcdwMiddleLineBreakConfirmationCriteria()
 _gcdw_bearish_trigger = GcdwBearishTriggerCriteria()
 _price_break_high = PriceBreakHighInvalidation()
 _new_gcdw_cycle = NewGcdwCycleInvalidation()
 _time_expire = TimeExpireInvalidation()
 
 CRITERIA_REGISTRY: Dict[str, BaseCriteria] = {
-    _gcdw_sar_cloud.id: _gcdw_sar_cloud,
+    # _gcdw_sar_cloud.id: _gcdw_sar_cloud,
+    _gcdw_middle_line_break.id: _gcdw_middle_line_break,
     _gcdw_bearish_trigger.id: _gcdw_bearish_trigger,
 }
 

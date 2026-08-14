@@ -302,16 +302,7 @@ class TradingScannerEngine:
                 return
 
             # Process the new candle through state machine
-            state_machine.process_new_candle(
-                close_price=analysis["close_price"],
-                high_price=analysis["high_price"],
-                gcdw_color=analysis["gcdw_color"],
-                sar_value=analysis["sar_value"],
-                sar_is_bearish=analysis["sar_is_bearish"],
-                sma_25=analysis["sma_25"],
-                ichimoku_cloud_top=analysis["ichimoku_cloud_top"],
-                ichimoku_cloud_bottom=analysis["ichimoku_cloud_bottom"],
-            )
+            state_machine.process_new_candle(analysis)
 
             new_state = state_machine.state.value
             new_high = state_machine.previous_high

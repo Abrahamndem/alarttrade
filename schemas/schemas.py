@@ -53,7 +53,7 @@ class WatchlistCoinBase(BaseModel):
 
 
 class WatchlistCoinCreate(WatchlistCoinBase):
-    criteria_ids: List[str] = ["gcdw_sar_cloud"]
+    criteria_ids: List[str] = ["gcdw_middle_line_break"]
     invalidation_ids: List[str] = ["price_break_high", "new_gcdw_cycle"]
 
 
@@ -61,7 +61,7 @@ class WatchlistCoinResponse(WatchlistCoinBase):
     state: CoinSignalState = CoinSignalState.IDLE
     signal_time: Optional[datetime] = None
     quality_score: Optional[float] = None
-    criteria_ids: List[str] = ["gcdw_sar_cloud"]
+    criteria_ids: List[str] = ["gcdw_middle_line_break"]
     invalidation_ids: List[str] = ["price_break_high", "new_gcdw_cycle"]
     price: Optional[float] = None
     price_change_pct: Optional[float] = None

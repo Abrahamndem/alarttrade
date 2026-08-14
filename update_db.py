@@ -6,7 +6,7 @@ conn.autocommit = True
 cur = conn.cursor()
 
 try:
-    cur.execute("ALTER TABLE watchlist_coins ADD COLUMN criteria_ids JSON DEFAULT '[\"gcdw_sar_cloud\"]';")
+    cur.execute("ALTER TABLE watchlist_coins ADD COLUMN criteria_ids JSON DEFAULT '[\"gcdw_middle_line_break\"]';")
     print('Added criteria_ids')
 except Exception as e:
     print(f'Error adding criteria_ids: {e}')

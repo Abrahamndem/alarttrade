@@ -65,7 +65,7 @@ class WatchlistCoin(Base):
     signal_time = Column(DateTime(timezone=True), nullable=True)
     quality_score = Column(Float, nullable=True)
     # User-selected criteria and invalidation rules (JSON arrays of rule IDs)
-    criteria_ids = Column(JSON, default=lambda: ["gcdw_sar_cloud"])
+    criteria_ids = Column(JSON, default=lambda: ["gcdw_middle_line_break"])
     invalidation_ids = Column(JSON, default=lambda: ["price_break_high", "new_gcdw_cycle"])
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

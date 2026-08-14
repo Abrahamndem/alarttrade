@@ -258,7 +258,9 @@ def analyze_candle_data(candles: List[Dict]) -> Dict:
     if len(candles) < 52:
         return {"error": "Not enough data (need at least 52 candles)"}
 
-    gcdw_color = compute_gcdw(candles)
+    gcdw_history = compute_gcdw_history(candles)
+    gcdw_color = gcdw_history[-1]["color"] if gcdw_history else None
+    latest_gcdw_val = gcdw_history[-1]["gcdw"] if gcdw_history else None
     sar_data = compute_parabolic_sar(candles)
     ichimoku_data = compute_ichimoku(candles)
     sma_25 = compute_sma(candles, 25)
@@ -279,12 +281,15 @@ def analyze_candle_data(candles: List[Dict]) -> Dict:
 
     return {
         "gcdw_color": gcdw_color,
+        "gcdw_value": latest_gcdw_val,
         "sar_value": sar_value,
         "sar_is_bearish": is_bearish_sar,
         "sma_25": sma_25 or 0.0,
         "ichimoku_cloud_top": cloud_top,
         "ichimoku_cloud_bottom": cloud_bottom,
         "sar_cloud_overlap": sar_cloud_overlap,
-        "close_price": latest_candle["close"],
+        "open_price": latest_candle["open"],
         "high_price": latest_candle["high"],
+        "low_price": latest_candle["low"],
+        "close_price": latest_candle["close"],
     }
