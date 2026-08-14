@@ -180,7 +180,7 @@ class GcdwMiddleLineBreakConfirmationCriteria(BaseCriteria):
 
     @property
     def name(self) -> str:
-        return "GCDW Middle-Line Break Confirmation"
+        return "4H GC Engulfing"
 
     @property
     def description(self) -> str:

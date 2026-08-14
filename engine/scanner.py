@@ -217,7 +217,27 @@ class TradingScannerEngine:
                 self._candle_history[symbol] = candles[:-2]
                 await self._process_kline_update(symbol, fake_kline_data)
                 
-                # Restore the forming candle so indicators remain accurate for the next live update
+                # Now instantly evaluate the current forming candle so we don't have to wait for it to close
+                forming_fake = {
+                    'k': {
+                        'x': True, # Fake it as closed to bypass the ignore filter
+                        's': symbol + 'USDT' if not symbol.endswith('USDT') else symbol,
+                        't': int(forming['open_time'].timestamp() * 1000),
+                        'T': int(forming['close_time'].timestamp() * 1000),
+                        'o': str(forming['open']),
+                        'h': str(forming['high']),
+                        'l': str(forming['low']),
+                        'c': str(forming['close']),
+                        'v': str(forming['volume']),
+                        'q': str(forming['quote_volume']),
+                        'n': str(forming['trades']),
+                    }
+                }
+                await self._process_kline_update(symbol, forming_fake)
+                
+                # Pop the forming candle we just appended via _process_kline_update
+                # and restore the actual forming candle so it can be updated by the websocket.
+                self._candle_history[symbol].pop()
                 self._candle_history[symbol].append(forming)
                 
         except Exception as e:
