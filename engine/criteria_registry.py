@@ -32,11 +32,6 @@ class BaseCriteria(ABC):
     def name(self) -> str:
         """Human-readable name shown in the UI."""
 
-    @property
-    @abstractmethod
-    def description(self) -> str:
-        """Short explanation of what this criteria does."""
-
     @abstractmethod
     def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
         """
@@ -72,11 +67,6 @@ class BaseInvalidation(ABC):
     def name(self) -> str:
         """Human-readable name shown in the UI."""
 
-    @property
-    @abstractmethod
-    def description(self) -> str:
-        """Short explanation of what this invalidation does."""
-
     @abstractmethod
     def should_invalidate(self, analysis: Dict, state_data: Dict) -> bool:
         """
@@ -111,13 +101,6 @@ class GcdwSarCloudCriteria(BaseCriteria):
     @property
     def name(self) -> str:
         return "GCDW + SAR/Cloud Overlap"
-
-    @property
-    def description(self) -> str:
-        return (
-            "Red GCDW → Green GCDW transition, then Bearish Parabolic SAR dots "
-            "must overlap with the Ichimoku Cloud to trigger signal."
-        )
 
     def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
         current_state = state_data["state"]
@@ -182,13 +165,6 @@ class GcdwMiddleLineBreakConfirmationCriteria(BaseCriteria):
     def name(self) -> str:
         return "4H GC ENGULFING"
 
-    @property
-    def description(self) -> str:
-        return (
-            "4H candle breaks and closes above GCDW Middle Line, "
-            "then the next 4H candle opens above it to confirm."
-        )
-
     def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
         current_state = state_data["state"]
         gcdw_value = analysis.get("gcdw_value")
@@ -240,13 +216,6 @@ class PriceBreakHighInvalidation(BaseInvalidation):
     def name(self) -> str:
         return "Price Breaks Previous High"
 
-    @property
-    def description(self) -> str:
-        return (
-            "Signal is invalidated when the close price exceeds the previous "
-            "higher high recorded before the setup, indicating the trade was missed."
-        )
-
     def should_invalidate(self, analysis: Dict, state_data: Dict) -> bool:
         current_state = state_data["state"]
         if current_state not in ["SETUP_PHASE", "SIGNAL_ACTIVE"]:
@@ -269,13 +238,6 @@ class NewGcdwCycleInvalidation(BaseInvalidation):
     @property
     def name(self) -> str:
         return "New GCDW Cycle"
-
-    @property
-    def description(self) -> str:
-        return (
-            "Signal is invalidated when GCDW transitions from Green back to Red, "
-            "indicating a new cycle has started and the previous setup has expired."
-        )
 
     def should_invalidate(self, analysis: Dict, state_data: Dict) -> bool:
         current_state = state_data["state"]
@@ -321,13 +283,6 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
     @property
     def name(self) -> str:
         return "4H SMART MONEY"
-
-    @property
-    def description(self) -> str:
-        return (
-            "Triggers when GCDW turns Green, followed by a 4H candle breaking and "
-            "closing below the 25 SMA with Bearish Parabolic SAR."
-        )
 
     def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
         current_state = state_data["state"]
@@ -401,11 +356,11 @@ def get_catalog() -> Dict:
     """Return full catalog of available criteria and invalidation rules for the API."""
     return {
         "criteria": [
-            {"id": c.id, "name": c.name, "description": c.description}
+            {"id": c.id, "name": c.name}
             for c in CRITERIA_REGISTRY.values()
         ],
         "invalidations": [
-            {"id": i.id, "name": i.name, "description": i.description}
+            {"id": i.id, "name": i.name}
             for i in INVALIDATION_REGISTRY.values()
         ],
     }
