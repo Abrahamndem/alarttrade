@@ -399,10 +399,10 @@ class TradingScannerEngine:
 
                         # Send Notifications
                         if fcm_tokens:
-                            from engine.criteria_registry import registry
+                            from engine.criteria_registry import CRITERIA_REGISTRY
                             c_names = []
                             for cid in state_machine.criteria_ids:
-                                criteria = registry.get_criteria(cid)
+                                criteria = CRITERIA_REGISTRY.get(cid)
                                 if criteria:
                                     c_names.append(criteria.name)
                             criteria_str = ", ".join(c_names) if c_names else "Configured Setup"

@@ -159,7 +159,6 @@ class IndicatorAnalysis(BaseModel):
 class RuleItem(BaseModel):
     id: str
     name: str
-    description: str
 
 class RulesCatalogResponse(BaseModel):
     criteria: List[RuleItem]
