@@ -105,9 +105,14 @@ def compute_parabolic_sar(
     max_af: float = 0.2,
     af_increment: float = 0.02,
 ) -> List[Dict]:
-    """Compute Parabolic SAR values.
+    """Compute Parabolic SAR values matching TradingView's ta.sar().
 
     Returns list of dicts with 'sar', 'is_bearish' (bearish = dots above price).
+    
+    Key difference from previous implementation:
+    On reversal, the new SAR is set to the extreme point (EP) of the 
+    *previous trend period*, NOT the all-time max/min across all history.
+    This matches Pine Script's ta.sar(0.02, 0.02, 0.2) behavior exactly.
     """
     if len(candles) < 2:
         return []
@@ -120,6 +125,7 @@ def compute_parabolic_sar(
     # Initialize: start with bullish assumption
     is_bullish = closes[1] > closes[0]
     af = initial_af
+    # EP tracks the extreme point of the CURRENT trend only
     ep = highs[0] if is_bullish else lows[0]
     sar = lows[0] if is_bullish else highs[0]
 
@@ -132,11 +138,13 @@ def compute_parabolic_sar(
 
         if is_bullish:
             sar = prev_sar + prev_af * (prev_ep - prev_sar)
+            # SAR cannot be above the prior two lows
             sar = min(sar, lows[i - 1])
             if i >= 2:
                 sar = min(sar, lows[i - 2])
         else:
             sar = prev_sar + prev_af * (prev_ep - prev_sar)
+            # SAR cannot be below the prior two highs
             sar = max(sar, highs[i - 1])
             if i >= 2:
                 sar = max(sar, highs[i - 2])
@@ -145,16 +153,20 @@ def compute_parabolic_sar(
         reverse = False
         if is_bullish:
             if lows[i] < sar:
+                # Bullish -> Bearish reversal
                 is_bullish = False
                 reverse = True
-                sar = max(highs[:i + 1])
+                # New SAR = EP of the previous (bullish) trend, NOT all-time max
+                sar = prev_ep
                 ep = lows[i]
                 af = initial_af
         else:
             if highs[i] > sar:
+                # Bearish -> Bullish reversal
                 is_bullish = True
                 reverse = True
-                sar = min(lows[:i + 1])
+                # New SAR = EP of the previous (bearish) trend, NOT all-time min
+                sar = prev_ep
                 ep = highs[i]
                 af = initial_af
 

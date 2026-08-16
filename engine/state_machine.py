@@ -77,6 +77,7 @@ class ScannerState:
         # ── 2. Evaluate criteria (cascading to allow same-candle transitions) ──
         # We iterate the selected criteria; loop until the state stabilizes.
         state_data = self._build_state_data()
+        state_data["initial_state_this_candle"] = self.state.value
         
         while True:
             changed_this_iteration = False

@@ -184,6 +184,9 @@ class GcdwMiddleLineBreakConfirmationCriteria(BaseCriteria):
 
         # SETUP_PHASE -> SIGNAL_ACTIVE (Candle N+1 opens above GCDW)
         if current_state == "SETUP_PHASE":
+            if state_data.get("initial_state_this_candle") != "SETUP_PHASE":
+                return None  # We just entered SETUP_PHASE on this candle, must wait for N+1
+                
             if open_price > gcdw_value:
                 logger.info("GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL ACTIVE.")
                 return "SIGNAL_ACTIVE"

@@ -3,7 +3,8 @@
 import logging
 import asyncio
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Set
+from collections import deque
 from sqlalchemy.orm import Session
 
 from engine.state_machine import ScannerState
@@ -29,8 +30,9 @@ class TradingScannerEngine:
         # WebSocket tracking
         self._ws_subscriptions: Dict[str, str] = {}   # symbol -> stream_name
         # Candle history for technical indicators
-        self._candle_history: Dict[str, List[Dict]] = {}  # symbol -> list of candles
-        self._history_limit = 100  # Keep enough history for indicators (100 candles should be plenty)
+        self._candle_history: Dict[str, deque] = {}  # symbol -> deque of candles
+        self._history_limit = 500  # 500 candles to allow 144-period GCDW to converge
+        self._background_tasks: Set[asyncio.Task] = set() # Keep references to async tasks
 
     def add_symbol(self, symbol: str, initial_state: str = "IDLE", previous_high: float = 0.0, criteria_ids: List[str] = None, invalidation_ids: List[str] = None, exchange: str = "Binance Spot"):
         """Add a symbol to monitoring."""
@@ -72,16 +74,24 @@ class TradingScannerEngine:
         await self._close_all_ws_connections()
         logger.info("Scanner engine stopped")
 
-    async def _setup_initial_subscriptions(self):
-        """Set up initial WebSocket subscriptions based on current watchlist."""
+    def _fetch_db_symbol_data(self):
+        """Synchronously fetch watchlist symbols from DB."""
         db = SessionLocal()
         try:
-            # Group by symbol to get latest state
             symbol_data = {}
             watchlist_coins = db.query(models.WatchlistCoin).all()
             for coin in watchlist_coins:
                 symbol_data[coin.symbol] = (coin.state, coin.previous_high, coin.criteria_ids, coin.invalidation_ids, coin.exchange)
+            return symbol_data
+        finally:
+            db.close()
 
+    async def _setup_initial_subscriptions(self):
+        """Set up initial WebSocket subscriptions based on current watchlist."""
+        # Fetch DB data in a separate thread to prevent blocking the event loop
+        symbol_data = await asyncio.to_thread(self._fetch_db_symbol_data)
+
+        try:
             # Update our in-memory tracking based on DB
             current_tracked = list(self.states.keys())
             for symbol, (state, ph, crit, inv, exc) in symbol_data.items():
@@ -94,8 +104,8 @@ class TradingScannerEngine:
                 if symbol not in symbols:
                     self.remove_symbol(symbol)
 
-        finally:
-            db.close()
+        except Exception as e:
+            logger.error(f"Error setting up initial subscriptions: {e}")
 
         if not self.states:
             return
@@ -120,12 +130,9 @@ class TradingScannerEngine:
 
     async def _sync_subscriptions_with_db(self):
         """Synchronize WebSocket subscriptions with database watchlist."""
-        db = SessionLocal()
         try:
-            symbol_data = {}
-            watchlist_coins = db.query(models.WatchlistCoin).all()
-            for coin in watchlist_coins:
-                symbol_data[coin.symbol] = (coin.state, coin.previous_high, coin.criteria_ids, coin.invalidation_ids, coin.exchange)
+            # Fetch DB data in a separate thread to prevent blocking the event loop
+            symbol_data = await asyncio.to_thread(self._fetch_db_symbol_data)
             db_symbols = set(symbol_data.keys())
 
             # Tracked symbols in memory
@@ -143,8 +150,8 @@ class TradingScannerEngine:
             for symbol in tracked_symbols - db_symbols:
                 self.remove_symbol(symbol)
 
-        finally:
-            db.close()
+        except Exception as e:
+            logger.error(f"Error syncing subscriptions: {e}")
 
     async def _subscribe_to_symbol_klines(self, symbol: str):
         """Subscribe to kline stream for a symbol."""
@@ -159,8 +166,10 @@ class TradingScannerEngine:
 
             # Define callback to process incoming kline data
             def kline_callback(kline_data):
-                # Create a task to handle the async processing
-                asyncio.create_task(self._process_kline_update(symbol, kline_data))
+                # Create a task to handle the async processing and track it
+                task = asyncio.create_task(self._process_kline_update(symbol, kline_data))
+                self._background_tasks.add(task)
+                task.add_done_callback(self._background_tasks.discard)
 
             # Subscribe via Binance client
             await binance_client.subscribe_to_kline_stream(
@@ -179,18 +188,20 @@ class TradingScannerEngine:
         """Fetch initial historical candle data for technical indicators."""
         try:
             # Fetch historical candles (we need enough for our indicators)
-            # For 4H timeframe, we'll fetch 100 candles to ensure we have enough history
+            # For 4H timeframe, we'll fetch 500 candles to allow the 144-period GCDW to converge
             exchange = self.states[symbol].exchange if symbol in self.states else "Binance Spot"
-            candles = await binance_client.get_klines(symbol, settings.scan_timeframe, limit=100, exchange=exchange)
+            candles = await binance_client.get_klines(symbol, settings.scan_timeframe, limit=500, exchange=exchange)
 
-            # Store in our history dictionary
-            self._candle_history[symbol] = candles
+            # Store in our history dictionary as a deque for O(1) performance
+            self._candle_history[symbol] = deque(candles, maxlen=self._history_limit)
 
             logger.info(f"Initialized candle history for {symbol} with {len(candles)} candles")
             
-            # Immediately evaluate the last closed candle if we are starting fresh (IDLE)
-            # This ensures that if a setup just formed, we detect it immediately upon adding the coin.
-            if len(candles) >= 2 and symbol in self.states and self.states[symbol].state.value == "IDLE":
+            # Evaluate the last closed candle on startup for ALL states.
+            # Previously this only ran for IDLE coins, which meant coins in SETUP_PHASE
+            # after a server restart would miss the trigger candle if it closed
+            # between server shutdown and restart.
+            if len(candles) >= 2 and symbol in self.states:
                 # The last candle from REST API is usually the currently forming one.
                 # The second to last is the last closed candle.
                 last_closed = candles[-2]
@@ -212,38 +223,59 @@ class TradingScannerEngine:
                     }
                 }
                 
-                # Temporarily remove the forming candle and the last closed candle 
-                # so _process_kline_update can process and append the closed candle naturally.
-                self._candle_history[symbol] = candles[:-2]
+                # Process the last closed candle
+                self._candle_history[symbol] = deque(candles[:-1], maxlen=self._history_limit)  # Exclude the forming candle for this evaluation
                 await self._process_kline_update(symbol, fake_kline_data)
                 
-                # Now instantly evaluate the current forming candle so we don't have to wait for it to close
-                forming_fake = {
-                    'k': {
-                        'x': True, # Fake it as closed to bypass the ignore filter
-                        's': symbol + 'USDT' if not symbol.endswith('USDT') else symbol,
-                        't': int(forming['open_time'].timestamp() * 1000),
-                        'T': int(forming['close_time'].timestamp() * 1000),
-                        'o': str(forming['open']),
-                        'h': str(forming['high']),
-                        'l': str(forming['low']),
-                        'c': str(forming['close']),
-                        'v': str(forming['volume']),
-                        'q': str(forming['quote_volume']),
-                        'n': str(forming['trades']),
-                    }
-                }
-                await self._process_kline_update(symbol, forming_fake)
-                
-                # Pop the forming candle we just appended via _process_kline_update
-                # and restore the actual forming candle so it can be updated by the websocket.
-                self._candle_history[symbol].pop()
+                # Restore the forming candle so it can be updated by the websocket.
                 self._candle_history[symbol].append(forming)
+                
+                # ── GC ENGULFING immediate confirmation ──
+                # GC ENGULFING requires two candles:
+                #   Candle N closes above GCDW → SETUP_PHASE
+                #   Candle N+1 opens above GCDW → SIGNAL_ACTIVE
+                # Since candle N+1's OPEN is already known (the forming candle),
+                # we can confirm immediately without waiting up to 4 hours for it to close.
+                state_machine = self.states.get(symbol)
+                if (state_machine
+                    and state_machine.state.value == "SETUP_PHASE"
+                    and 'gcdw_middle_line_break' in (state_machine.criteria_ids or [])):
+                    
+                    full_analysis = analyze_candle_data(list(self._candle_history[symbol]))
+                    if 'error' not in full_analysis:
+                        gcdw_val = full_analysis.get('gcdw_value')
+                        if gcdw_val is not None and forming['open'] > gcdw_val:
+                            logger.info(f"{symbol}: GC ENGULFING — forming candle opened above GCDW ({forming['open']:.4f} > {gcdw_val:.4f}). Confirming signal immediately.")
+                            # Pop forming candle so _process_kline_update can re-add it
+                            self._candle_history[symbol].pop()
+                            forming_kline = {
+                                'k': {
+                                    'x': True,
+                                    's': symbol + 'USDT' if not symbol.endswith('USDT') else symbol,
+                                    't': int(forming['open_time'].timestamp() * 1000),
+                                    'T': int(forming['close_time'].timestamp() * 1000),
+                                    'o': str(forming['open']),
+                                    'h': str(forming['high']),
+                                    'l': str(forming['low']),
+                                    'c': str(forming['close']),
+                                    'v': str(forming['volume']),
+                                    'q': str(forming['quote_volume']),
+                                    'n': str(forming['trades']),
+                                }
+                            }
+                            await self._process_kline_update(symbol, forming_kline)
+                        elif gcdw_val is not None:
+                            logger.info(f"{symbol}: GC ENGULFING — forming candle opened below GCDW ({forming['open']:.4f} <= {gcdw_val:.4f}). Resetting to IDLE.")
+                            state_machine.state = CoinSignalState.IDLE
+                            await asyncio.to_thread(
+                                self._update_symbol_state_db,
+                                symbol, "IDLE", 0.0, None, "SETUP_PHASE"
+                            )
                 
         except Exception as e:
             logger.error(f"Failed to initialize candle history for {symbol}: {e}")
-            # Initialize with empty list to avoid None errors
-            self._candle_history[symbol] = []
+            # Initialize with empty deque to avoid None errors
+            self._candle_history[symbol] = deque(maxlen=self._history_limit)
 
     def _remove_ws_subscription(self, symbol: str):
         """Remove WebSocket subscription for a symbol."""
@@ -296,14 +328,10 @@ class TradingScannerEngine:
 
             # Update candle history for this symbol
             if symbol not in self._candle_history:
-                self._candle_history[symbol] = []
+                self._candle_history[symbol] = deque(maxlen=self._history_limit)
 
-            # Add the new candle to history
+            # Add the new candle to history (deque automatically drops oldest)
             self._candle_history[symbol].append(candle)
-
-            # Keep only the most recent candles (remove oldest if we exceed limit)
-            if len(self._candle_history[symbol]) > self._history_limit:
-                self._candle_history[symbol] = self._candle_history[symbol][-self._history_limit:]
 
             # Get or create state for this symbol
             if symbol not in self.states:
@@ -314,8 +342,8 @@ class TradingScannerEngine:
             old_high = state_machine.previous_high
 
             # Analyze the candle data using our historical candles for technical indicators
-            # We need to pass enough historical data for indicators like 20-period EMA, etc.
-            analysis = analyze_candle_data(self._candle_history[symbol])
+            # Convert deque back to list for technical indicator functions
+            analysis = analyze_candle_data(list(self._candle_history[symbol]))
 
             if "error" in analysis:
                 logger.warning(f"{symbol}: Analysis error: {analysis['error']}")
@@ -332,18 +360,68 @@ class TradingScannerEngine:
                 if old_state != new_state:
                     logger.info(f"{symbol}: {old_state} → {new_state}")
 
-                db = SessionLocal()
-                try:
-                    # Update all watchlist rows for this symbol
-                    coins = db.query(models.WatchlistCoin).filter(models.WatchlistCoin.symbol == symbol).all()
-                    for coin in coins:
-                        coin.state = new_state
-                        coin.previous_high = new_high
-                        if new_state == "SIGNAL_ACTIVE" and old_state != new_state:
-                            coin.signal_time = state_machine.signal_time
-                    db.commit()
-                finally:
-                    db.close()
+                # Run DB updates in a separate thread
+                await asyncio.to_thread(
+                    self._update_symbol_state_db, 
+                    symbol, new_state, new_high, state_machine.signal_time, old_state
+                )
+    def _update_symbol_state_db(self, symbol, new_state, new_high, signal_time, old_state):
+        db = SessionLocal()
+        try:
+            # Update all watchlist rows for this symbol
+            coins = db.query(models.WatchlistCoin).filter(models.WatchlistCoin.symbol == symbol).all()
+            for coin in coins:
+                coin.state = new_state
+                coin.previous_high = new_high
+                if new_state == "SIGNAL_ACTIVE" and old_state != new_state:
+                    coin.signal_time = signal_time
+            db.commit()
+        finally:
+            db.close()
+
+    def _handle_signal_db_updates(self, symbol, qa_overall_score, qa_passed, qa_failed, qa_checks):
+        fcm_tokens = []
+        db = SessionLocal()
+        try:
+            coins = db.query(models.WatchlistCoin).filter(models.WatchlistCoin.symbol == symbol).all()
+            for coin in coins:
+                # 1. Update watchlist coin score
+                coin.quality_score = qa_overall_score
+
+                # 2. Create Signal record
+                new_signal = models.Signal(
+                    watchlist_coin_id=coin.id,
+                    symbol=symbol,
+                    status=models.SignalStatusEnum.ACTIVE.value,
+                )
+                db.add(new_signal)
+                db.flush()  # flush to get new_signal.id
+
+                # 3. Create Quality Report record
+                new_qr = models.QualityReport(
+                    signal_id=new_signal.id,
+                    coin_symbol=symbol,
+                    overall_score=qa_overall_score,
+                    passed_checks=qa_passed,
+                    failed_checks=qa_failed,
+                    checks_data=qa_checks,
+                )
+                db.add(new_qr)
+
+                # 4. Gather FCM tokens
+                wl = db.query(models.Watchlist).filter(models.Watchlist.id == coin.watchlist_id).first()
+                if wl:
+                    user = db.query(models.User).filter(models.User.id == wl.user_id).first()
+                    if user and user.fcm_token and user.push_enabled and user.signals_enabled:
+                        fcm_tokens.append(user.fcm_token)
+
+            db.commit()
+            return fcm_tokens
+        except Exception as e:
+            db.rollback()
+            raise e
+        finally:
+            db.close()
 
                 # Broadcast state change to connected WebSocket clients
                 await ws_hub.broadcast_state_change(
@@ -360,42 +438,16 @@ class TradingScannerEngine:
                     # 1. Run Quality Analysis
                     qa = await run_quality_analysis(symbol)
 
-                    db = SessionLocal()
                     try:
-                        # Find users to notify and create Signal/QualityReport records
-                        fcm_tokens = []
-                        for coin in coins:
-                            # 1. Update watchlist coin score
-                            coin.quality_score = qa["overall_score"]
-
-                            # 2. Create Signal record
-                            new_signal = models.Signal(
-                                watchlist_coin_id=coin.id,
-                                symbol=symbol,
-                                status=models.SignalStatusEnum.ACTIVE.value,
-                            )
-                            db.add(new_signal)
-                            db.flush()  # flush to get new_signal.id
-
-                            # 3. Create Quality Report record
-                            new_qr = models.QualityReport(
-                                signal_id=new_signal.id,
-                                coin_symbol=symbol,
-                                overall_score=qa["overall_score"],
-                                passed_checks=qa.get("passed_checks", 0),
-                                failed_checks=qa.get("failed_checks", 0),
-                                checks_data=qa.get("checks", []),
-                            )
-                            db.add(new_qr)
-
-                            # 4. Gather FCM tokens
-                            wl = db.query(models.Watchlist).filter(models.Watchlist.id == coin.watchlist_id).first()
-                            if wl:
-                                user = db.query(models.User).filter(models.User.id == wl.user_id).first()
-                                if user and user.fcm_token and user.push_enabled and user.signals_enabled:
-                                    fcm_tokens.append(user.fcm_token)
-
-                        db.commit()
+                        # Find users to notify and create Signal/QualityReport records via background thread
+                        fcm_tokens = await asyncio.to_thread(
+                            self._handle_signal_db_updates,
+                            symbol,
+                            qa["overall_score"],
+                            qa.get("passed_checks", 0),
+                            qa.get("failed_checks", 0),
+                            qa.get("checks", [])
+                        )
 
                         # Send Notifications
                         if fcm_tokens:
@@ -413,8 +465,6 @@ class TradingScannerEngine:
 
                     except Exception as e:
                         logger.error(f"Error handling signal for {symbol}: {e}")
-                    finally:
-                        db.close()
 
         except Exception as e:
             logger.error(f"Error processing kline update for {symbol}: {e}")
