@@ -65,6 +65,10 @@ class TradingScannerEngine:
         self._running = True
         # Start with initial subscription setup
         await self._setup_initial_subscriptions()
+        # Launch subscription manager as a background task to pick up newly added coins
+        task = asyncio.create_task(self._subscription_manager())
+        self._background_tasks.add(task)
+        task.add_done_callback(self._background_tasks.discard)
         logger.info("Scanner engine WebSocket subscription manager started")
 
     async def stop(self):
@@ -150,6 +154,21 @@ class TradingScannerEngine:
             for symbol in tracked_symbols - db_symbols:
                 self.remove_symbol(symbol)
 
+            # Re-subscribe any symbols whose WebSocket connection died
+            # (Binance drops connections periodically — the cleanup removes the stream
+            #  from binance_client._ws_connections but the symbol stays in self.states)
+            for symbol in db_symbols & tracked_symbols:
+                if symbol not in self._ws_subscriptions:
+                    logger.warning(f"{symbol}: WebSocket subscription lost — re-subscribing")
+                    await self._subscribe_to_symbol_klines(symbol)
+                else:
+                    # Check if the actual WebSocket connection is still alive
+                    stream_name = self._ws_subscriptions[symbol]
+                    if stream_name not in binance_client._ws_connections:
+                        logger.warning(f"{symbol}: WebSocket connection dropped — re-subscribing")
+                        del self._ws_subscriptions[symbol]
+                        await self._subscribe_to_symbol_klines(symbol)
+
         except Exception as e:
             logger.error(f"Error syncing subscriptions: {e}")
 
@@ -171,15 +190,19 @@ class TradingScannerEngine:
                 self._background_tasks.add(task)
                 task.add_done_callback(self._background_tasks.discard)
 
+            # Get the exchange from the state machine
+            exchange = self.states[symbol].exchange if symbol in self.states else "Binance Spot"
+
             # Subscribe via Binance client
             await binance_client.subscribe_to_kline_stream(
                 symbol,
                 settings.scan_timeframe,
-                kline_callback
+                kline_callback,
+                exchange=exchange
             )
 
             self._ws_subscriptions[symbol] = stream_name
-            logger.info(f"Subscribed to {stream_name} WebSocket stream")
+            logger.info(f"Subscribed to {stream_name} WebSocket stream ({exchange})")
 
         except Exception as e:
             logger.error(f"Failed to subscribe to {symbol} kline stream: {e}")
@@ -365,6 +388,54 @@ class TradingScannerEngine:
                     self._update_symbol_state_db, 
                     symbol, new_state, new_high, state_machine.signal_time, old_state
                 )
+
+                # Broadcast state change to connected WebSocket clients
+                await ws_hub.broadcast_state_change(
+                    symbol=symbol,
+                    old_state=old_state,
+                    new_state=new_state,
+                    signal_time=state_machine.signal_time,
+                )
+
+                # If signal just became active, trigger quality analysis + notification
+                if new_state == "SIGNAL_ACTIVE" and old_state != new_state:
+                    logger.info(f"*** SIGNAL TRIGGERED for {symbol}! ***")
+
+                    # 1. Run Quality Analysis
+                    exchange = state_machine.exchange if state_machine else "Binance Spot"
+                    qa = await run_quality_analysis(symbol, exchange=exchange)
+
+                    try:
+                        # Find users to notify and create Signal/QualityReport records via background thread
+                        fcm_tokens = await asyncio.to_thread(
+                            self._handle_signal_db_updates,
+                            symbol,
+                            qa["overall_score"],
+                            qa.get("passed_checks", 0),
+                            qa.get("failed_checks", 0),
+                            qa.get("checks", [])
+                        )
+
+                        # Send Notifications
+                        if fcm_tokens:
+                            from engine.criteria_registry import CRITERIA_REGISTRY
+                            c_names = []
+                            for cid in state_machine.criteria_ids:
+                                criteria = CRITERIA_REGISTRY.get(cid)
+                                if criteria:
+                                    c_names.append(criteria.name)
+                            criteria_str = ", ".join(c_names) if c_names else "Configured Setup"
+                            
+                            notification_engine.send_signal_notification(symbol, fcm_tokens, criteria_name=criteria_str)
+                        else:
+                            logger.info(f"No active FCM tokens to notify for {symbol}.")
+
+                    except Exception as e:
+                        logger.error(f"Error handling signal for {symbol}: {e}")
+
+        except Exception as e:
+            logger.error(f"Error processing kline update for {symbol}: {e}")
+
     def _update_symbol_state_db(self, symbol, new_state, new_high, signal_time, old_state):
         db = SessionLocal()
         try:
@@ -422,52 +493,6 @@ class TradingScannerEngine:
             raise e
         finally:
             db.close()
-
-                # Broadcast state change to connected WebSocket clients
-                await ws_hub.broadcast_state_change(
-                    symbol=symbol,
-                    old_state=old_state,
-                    new_state=new_state,
-                    signal_time=state_machine.signal_time,
-                )
-
-                # If signal just became active, trigger quality analysis + notification
-                if new_state == "SIGNAL_ACTIVE" and old_state != new_state:
-                    logger.info(f"*** SIGNAL TRIGGERED for {symbol}! ***")
-
-                    # 1. Run Quality Analysis
-                    qa = await run_quality_analysis(symbol)
-
-                    try:
-                        # Find users to notify and create Signal/QualityReport records via background thread
-                        fcm_tokens = await asyncio.to_thread(
-                            self._handle_signal_db_updates,
-                            symbol,
-                            qa["overall_score"],
-                            qa.get("passed_checks", 0),
-                            qa.get("failed_checks", 0),
-                            qa.get("checks", [])
-                        )
-
-                        # Send Notifications
-                        if fcm_tokens:
-                            from engine.criteria_registry import CRITERIA_REGISTRY
-                            c_names = []
-                            for cid in state_machine.criteria_ids:
-                                criteria = CRITERIA_REGISTRY.get(cid)
-                                if criteria:
-                                    c_names.append(criteria.name)
-                            criteria_str = ", ".join(c_names) if c_names else "Configured Setup"
-                            
-                            notification_engine.send_signal_notification(symbol, fcm_tokens, criteria_name=criteria_str)
-                        else:
-                            logger.info(f"No active FCM tokens to notify for {symbol}.")
-
-                    except Exception as e:
-                        logger.error(f"Error handling signal for {symbol}: {e}")
-
-        except Exception as e:
-            logger.error(f"Error processing kline update for {symbol}: {e}")
 
 
 # Singleton instance

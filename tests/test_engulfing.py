@@ -153,7 +153,7 @@ async def _simulate_state_machine(symbol: str, candles: list, criteria_id: str, 
 
 
 async def main():
-    test_symbols = ["FHEUSDT", "PRLUSDT", "UAIUSDT"]
+    test_symbols = ["FHEUSDT", "PRLUSDT", "UAIUSDT", "PIEVARSUSDT"]
 
     print("\n" + "=" * 70)
     print("  ALARTTRADE CRITERIA TEST SUITE (4H GC ENGULFING ONLY)")

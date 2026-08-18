@@ -1,0 +1,422 @@
+﻿python : 2026-08-18 14:19:30,432 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+At line:1 char:1
++ python -m tests.test_criteria 2>&1 | Out-File -FilePath tests\test_ou ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-08-18 14:1...TTP/1.1 200 OK":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-08-18 14:19:30,711 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:30,712 - alarttrade.engine - INFO - [BTC] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:30,739 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (62299.99) < 25 SMA 
+(63136.4756). SIGNAL ACTIVE.
+2026-08-18 14:19:30,739 - alarttrade.engine - INFO - [BTC] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:30,739 - alarttrade.engine - INFO - [BTC] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:31,482 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:31,482 - alarttrade.engine - INFO - [BTC] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:31,484 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:31,484 - alarttrade.engine - INFO - [BTC] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:31,484 - alarttrade.engine - INFO - [BTC] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:32,658 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+2026-08-18 14:19:32,784 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:32,784 - alarttrade.engine - INFO - [ETH] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:32,827 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (1751.78) < 25 SMA 
+(1775.8276). SIGNAL ACTIVE.
+2026-08-18 14:19:32,827 - alarttrade.engine - INFO - [ETH] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:32,827 - alarttrade.engine - INFO - [ETH] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:33,466 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:33,466 - alarttrade.engine - INFO - [ETH] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:33,467 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:33,468 - alarttrade.engine - INFO - [ETH] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:33,468 - alarttrade.engine - INFO - [ETH] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:34,744 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=SOLUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+2026-08-18 14:19:34,916 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:34,916 - alarttrade.engine - INFO - [SOL] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:34,962 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (80.8) < 25 SMA 
+(81.236). SIGNAL ACTIVE.
+2026-08-18 14:19:34,962 - alarttrade.engine - INFO - [SOL] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:34,962 - alarttrade.engine - INFO - [SOL] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:35,717 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:35,717 - alarttrade.engine - INFO - [SOL] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:35,719 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:35,719 - alarttrade.engine - INFO - [SOL] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:35,719 - alarttrade.engine - INFO - [SOL] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:37,020 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=PEPEUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+2026-08-18 14:19:37,095 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:37,095 - alarttrade.engine - INFO - [PEPE] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:37,120 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (2.61e-06) < 25 SMA 
+(2.7116e-06). SIGNAL ACTIVE.
+2026-08-18 14:19:37,120 - alarttrade.engine - INFO - [PEPE] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:37,120 - alarttrade.engine - INFO - [PEPE] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:37,904 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:37,904 - alarttrade.engine - INFO - [PEPE] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:37,906 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:37,906 - alarttrade.engine - INFO - [PEPE] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:37,906 - alarttrade.engine - INFO - [PEPE] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:39,495 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=DOGEUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+
+======================================================================
+  ALARTTRADE CRITERIA TEST SUITE
+  Testing indicators and criteria against live Binance 4H data
+======================================================================
+
+======================================================================
+  Testing: BTC (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  64351.18
+  High:  65058.81
+  Low:   64027.85
+  Close: 64855.06
+
+  -- Currently Forming Candle --
+  Open:  64855.06
+  High:  64891.81
+  Low:   64713.9
+  Close: 64726.8 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Red
+  GCDW Value:       63778.743891
+  SAR Value:        63712.256307
+  SAR Bearish:      False
+  25 SMA:           63481.232800
+  Close Price:      64855.060000
+  Open Price:       64351.180000
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: IDLE
+  [WAIT] GCDW is Red -- waiting for Green to enter SETUP
+
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (64855.060000) vs GCDW (63778.743891): ABOVE [OK]
+  -> Candle N closed above GCDW -> SETUP_PHASE
+  Candle N+1 open (64855.060000) vs GCDW (63778.743891): ABOVE [OK]
+  >>> SIGNAL! GC ENGULFING CONFIRMED -> WOULD TRIGGER IMMEDIATELY!
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-07-05 04:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-08 12:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-07-02 12:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-02 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  Testing: ETH (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  1903.12
+  High:  1923.27
+  Low:   1894.0
+  Close: 1917.7
+
+  -- Currently Forming Candle --
+  Open:  1917.71
+  High:  1919.4
+  Low:   1914.05
+  Close: 1914.54 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Red
+  GCDW Value:       1890.466273
+  SAR Value:        1886.554472
+  SAR Bearish:      False
+  25 SMA:           1891.428400
+  Close Price:      1917.700000
+  Open Price:       1903.120000
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: IDLE
+  [WAIT] GCDW is Red -- waiting for Green to enter SETUP
+
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (1917.700000) vs GCDW (1890.466273): ABOVE [OK]
+  -> Candle N closed above GCDW -> SETUP_PHASE
+  Candle N+1 open (1917.710000) vs GCDW (1890.466273): ABOVE [OK]
+  >>> SIGNAL! GC ENGULFING CONFIRMED -> WOULD TRIGGER IMMEDIATELY!
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-07-04 04:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-08 04:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-07-02 04:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-02 08:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  Testing: SOL (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  76.32
+  High:  77.33
+  Low:   76.05
+  Close: 77.19
+
+  -- Currently Forming Candle --
+  Open:  77.2
+  High:  77.32
+  Low:   76.93
+  Close: 76.95 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Green
+  GCDW Value:       75.614243
+  SAR Value:        74.739253
+  SAR Bearish:      False
+  25 SMA:           75.610000
+  Close Price:      77.190000
+  Open Price:       76.320000
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: SETUP_PHASE
+  [OK] GCDW is Green -> coin is in SETUP_PHASE
+  [WAIT] Waiting for Bearish SAR (SAR 74.7393 is below price)
+  [WAIT] Close (77.1900) >= 25 SMA (75.6100)
+  [WAIT] Not all conditions met yet. Waiting for next closed candle.
+
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (77.190000) vs GCDW (75.614243): ABOVE [OK]
+  -> Candle N closed above GCDW -> SETUP_PHASE
+  Candle N+1 open (77.200000) vs GCDW (75.614243): ABOVE [OK]
+  >>> SIGNAL! GC ENGULFING CONFIRMED -> WOULD TRIGGER IMMEDIATELY!
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-06-30 00:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-06 04:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-06-30 00:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-06-30 04:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  Testing: PEPE (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  2.58e-06
+  High:  2.61e-06
+  Low:   2.55e-06
+  Close: 2.61e-06
+
+  -- Currently Forming Candle --
+  Open:  2.61e-06
+  High:  2.62e-06
+  Low:   2.6e-06
+  Close: 2.61e-06 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Red
+  GCDW Value:       0.000003
+  SAR Value:        0.000003
+  SAR Bearish:      True
+  25 SMA:           0.000003
+  Close Price:      0.000003
+  Open Price:       0.000003
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: IDLE
+  [WAIT] GCDW is Red -- waiting for Green to enter SETUP
+
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (0.000003) vs GCDW (0.000003): BELOW [X]
+  [WAIT] Candle N did NOT close above GCDW. Waiting...
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-07-05 08:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-08 04:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-07-03 08:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-03 12:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  Testing: DOGE (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  0.06997
+  High:  0.07038
+  Low:   0.06975
+  Close: 0.07033
+
+  -- Currently Forming Candle --
+  Open:  0.07034
+  High:  0.07037
+  Low:   0.07025
+  Close: 0.07027 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Red
+  GCDW Value:       0.070214
+  SAR Value:        0.071033
+  SAR Bearish:      True
+  25 SMA:           0.070042
+  Close Price:      0.070330
+  Open Price:       0.069970
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: IDLE
+  [WAIT] GCDW is Red -- waiting for Green to enter SETUP
+
+2026-08-18 14:19:39,592 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:39,592 - alarttrade.engine - INFO - [DOGE] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:39,608 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (0.07625) < 25 SMA 
+(0.0765484). SIGNAL ACTIVE.
+2026-08-18 14:19:39,608 - alarttrade.engine - INFO - [DOGE] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:39,608 - alarttrade.engine - INFO - [DOGE] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:40,336 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:40,336 - alarttrade.engine - INFO - [DOGE] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:40,337 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:40,337 - alarttrade.engine - INFO - [DOGE] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:40,337 - alarttrade.engine - INFO - [DOGE] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:41,536 - httpx - INFO - HTTP Request: GET 
+https://api.binance.com/api/v3/klines?symbol=XRPUSDT&interval=4h&limit=500 "HTTP/1.1 200 OK"
+2026-08-18 14:19:41,756 - alarttrade.engine.criteria - INFO - Criteria2: GCDW turned Green. Entering SETUP_PHASE.
+2026-08-18 14:19:41,756 - alarttrade.engine - INFO - [XRP] IDLE \u2192 SETUP_PHASE (criteria: gcdw_bearish_trigger)
+2026-08-18 14:19:41,784 - alarttrade.engine.criteria - INFO - Criteria2: Bearish SAR and Close (1.1305) < 25 SMA 
+(1.140876). SIGNAL ACTIVE.
+2026-08-18 14:19:41,784 - alarttrade.engine - INFO - [XRP] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_bearish_trigger)
+2026-08-18 14:19:41,785 - alarttrade.engine - INFO - [XRP] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+2026-08-18 14:19:42,423 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N closed above GCDW. Entering 
+SETUP_PHASE.
+2026-08-18 14:19:42,424 - alarttrade.engine - INFO - [XRP] IDLE \u2192 SETUP_PHASE (criteria: gcdw_middle_line_break)
+2026-08-18 14:19:42,425 - alarttrade.engine.criteria - INFO - GCDWMiddleLine: Candle N+1 opened above GCDW. SIGNAL 
+ACTIVE.
+2026-08-18 14:19:42,425 - alarttrade.engine - INFO - [XRP] SETUP_PHASE \u2192 SIGNAL_ACTIVE (criteria: 
+gcdw_middle_line_break)
+2026-08-18 14:19:42,425 - alarttrade.engine - INFO - [XRP] *** SIGNAL TRIGGERED *** State -> SIGNAL_ACTIVE
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (0.070330) vs GCDW (0.070214): ABOVE [OK]
+  -> Candle N closed above GCDW -> SETUP_PHASE
+  Candle N+1 open (0.070340) vs GCDW (0.070214): ABOVE [OK]
+  >>> SIGNAL! GC ENGULFING CONFIRMED -> WOULD TRIGGER IMMEDIATELY!
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-07-06 00:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-06 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-07-03 12:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-03 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  Testing: XRP (4H) on Binance Spot
+======================================================================
+  [DATA] Fetched 500 candles
+  [DATE] Range: 2026-05-27 13:00:00 -> 2026-08-18 20:59:59.999000
+
+  -- Last Closed Candle --
+  Open:  0.9987
+  High:  1.0067
+  Low:   0.9959
+  Close: 1.0039
+
+  -- Currently Forming Candle --
+  Open:  1.004
+  High:  1.0044
+  Low:   1.0012
+  Close: 1.0015 (still changing)
+
+  -- Indicator Values (from last closed candle) --
+  GCDW Color:       Red
+  GCDW Value:       1.016940
+  SAR Value:        1.007436
+  SAR Bearish:      True
+  25 SMA:           1.001296
+  Close Price:      1.003900
+  Open Price:       0.998700
+
+  -- Criteria 2: 4H SMART MONEY (gcdw_bearish_trigger) --
+  Initial state from history: IDLE
+  [WAIT] GCDW is Red -- waiting for Green to enter SETUP
+
+  -- Criteria 3: 4H GC ENGULFING (gcdw_middle_line_break) --
+  Candle N close (1.003900) vs GCDW (1.016940): BELOW [X]
+  [WAIT] Candle N did NOT close above GCDW. Waiting...
+
+  -- Full State Machine Simulation --
+
+  -- Simulating 4H SMART MONEY over history --
+        2026-07-04 16:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-07 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+  -- Simulating 4H GC ENGULFING over history --
+        2026-07-02 12:59:59.999000: IDLE -> SETUP_PHASE
+    >>> 2026-07-02 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+  Total transitions: 2
+  Current state: SIGNAL_ACTIVE
+
+======================================================================
+  TEST COMPLETE
+======================================================================

@@ -202,10 +202,12 @@ async def add_coin(coin: WatchlistCoinCreate, current_user: models.User = Depend
     if candles and len(candles) >= 52:
         analysis = analyze_candle_data(candles)
         if analysis and "error" not in analysis:
-            # Simple fallback starting state logic if not tracked properly by engine yet
-            gcdw_color = analysis.get("gcdw_color")
-            if gcdw_color == "Red":
-                initial_state = "RED_DETECTED"
+            # Use the criteria's own get_initial_state() for the correct starting state
+            if coin.criteria_ids:
+                primary_criteria = CRITERIA_REGISTRY.get(coin.criteria_ids[0])
+                if primary_criteria:
+                    initial_state = primary_criteria.get_initial_state(analysis)
+                    logger.info(f"Add coin {symbol}: criteria '{coin.criteria_ids[0]}' -> initial state '{initial_state}'")
 
     new_coin = models.WatchlistCoin(
         watchlist_id=wl.id,

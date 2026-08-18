@@ -190,23 +190,11 @@ async def main():
 
     for symbol in test_symbols:
         try:
-            await test_indicators_for_symbol(symbol, exchange="Binance Alpha")
+            await test_indicators_for_symbol(symbol, exchange="Binance Spot")
         except Exception as e:
             print(f"\n  [ERROR] Error testing {symbol}: {e}")
             import traceback
             traceback.print_exc()
-
-    await binance_client.close()
-
-    print("\n" + "=" * 70)
-    print("  TEST COMPLETE")
-    print("=" * 70)
-
-    await binance_client.close()
-
-    print("\n" + "=" * 70)
-    print("  TEST COMPLETE")
-    print("=" * 70)
 
     await binance_client.close()
 

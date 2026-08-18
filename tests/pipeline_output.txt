@@ -1,0 +1,131 @@
+﻿============================================================
+  ALARTTRADE FULL PIPELINE INTEGRATION TEST
+============================================================
+
+------------------------------------------------------------
+  TEST 6: Anti-Fakeout Verification
+------------------------------------------------------------
+  [PASS]  Forming candle (x=False) is skipped
+  [PASS]  Closed candle (x=True) is processed
+
+------------------------------------------------------------
+  TEST 7: Notification Pipeline Check
+------------------------------------------------------------
+  [PASS]  NotificationEngine class exists
+  [PASS]  send_signal_notification method exists
+  [PASS]  Accepts 'symbol' param
+  [PASS]  Accepts 'tokens' param
+  [PASS]  Accepts 'criteria_name' param
+
+------------------------------------------------------------
+  TEST 8: WebSocket Subscription Architecture
+------------------------------------------------------------
+  [PASS]  subscribe_to_kline_stream accepts 'exchange'
+  [PASS]  Scanner passes exchange= to subscribe ù Checked scanner.py source
+  [PASS]  Scanner passes exchange= to quality analysis ù Checked scanner.py source
+  [PASS]  Scanner detects dead WebSocket connections ù Stale connection detection present
+  [PASS]  _subscription_manager launched as background task
+
+------------------------------------------------------------
+  TEST 9: Add Coin API Initial State Logic
+------------------------------------------------------------
+  [PASS]  API uses CRITERIA_REGISTRY
+  [PASS]  API calls get_initial_state()
+  [PASS]  API does NOT hardcode RED_DETECTED ù No hardcoded state check
+
+============================================================
+  COIN: BTC (Binance Spot)
+============================================================
+  [PASS]  BTC data fetch ù 500 candles
+
+------------------------------------------------------------
+  TEST 1: Initial State Assignment (BTC)
+------------------------------------------------------------
+  [PASS]  Analysis produced GCDW color ù GCDW=Red
+  [PASS]  Smart Money: Red -> IDLE ù got IDLE
+  [PASS]  GC Engulfing: close > GCDW -> SETUP_PHASE ù got SETUP_PHASE
+
+------------------------------------------------------------
+  TEST 2: Smart Money State Machine (BTC)
+------------------------------------------------------------
+  [PASS]  State machine ran without crash ù 448 candles processed
+  [PASS]  At least one transition occurred ù 2 transitions
+  [PASS]  Reached SETUP_PHASE
+  [PASS]  Reached SIGNAL_ACTIVE
+      2026-06-15 16:59:59.999000: IDLE -> SETUP_PHASE
+      2026-06-17 12:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+
+------------------------------------------------------------
+  TEST 3: GC Engulfing State Machine (BTC)
+------------------------------------------------------------
+  [PASS]  State machine ran without crash ù 448 candles processed
+  [PASS]  At least one transition occurred ù 2 transitions
+  [PASS]  Reached SIGNAL_ACTIVE
+      2026-06-13 08:59:59.999000: IDLE -> SETUP_PHASE
+      2026-06-13 12:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+
+------------------------------------------------------------
+  TEST 4: Invalidation Rules (BTC)
+------------------------------------------------------------
+  [PASS]  price_break_high triggers when close > previous_high
+  [PASS]  price_break_high does NOT trigger when close < previous_high
+  [PASS]  new_gcdw_cycle triggers on Green->Red
+  [PASS]  new_gcdw_cycle does NOT trigger on Green->Green
+
+------------------------------------------------------------
+  TEST 5: State Reset After Invalidation (BTC)
+------------------------------------------------------------
+  [PASS]  Reset with Red GCDW -> IDLE ù got IDLE
+  [PASS]  signal_time cleared
+  [PASS]  previous_high cleared
+
+============================================================
+  COIN: SOL (Binance Spot)
+============================================================
+  [PASS]  SOL data fetch ù 500 candles
+
+------------------------------------------------------------
+  TEST 1: Initial State Assignment (SOL)
+------------------------------------------------------------
+  [PASS]  Analysis produced GCDW color ù GCDW=Green
+  [PASS]  Smart Money: Green -> SETUP_PHASE ù got SETUP_PHASE
+  [PASS]  GC Engulfing: close > GCDW -> SETUP_PHASE ù got SETUP_PHASE
+
+------------------------------------------------------------
+  TEST 2: Smart Money State Machine (SOL)
+------------------------------------------------------------
+  [PASS]  State machine ran without crash ù 448 candles processed
+  [PASS]  At least one transition occurred ù 2 transitions
+  [PASS]  Reached SETUP_PHASE
+  [PASS]  Reached SIGNAL_ACTIVE
+      2026-06-15 20:59:59.999000: IDLE -> SETUP_PHASE
+      2026-06-17 20:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+
+------------------------------------------------------------
+  TEST 3: GC Engulfing State Machine (SOL)
+------------------------------------------------------------
+  [PASS]  State machine ran without crash ù 448 candles processed
+  [PASS]  At least one transition occurred ù 2 transitions
+  [PASS]  Reached SIGNAL_ACTIVE
+      2026-06-13 12:59:59.999000: IDLE -> SETUP_PHASE
+      2026-06-13 16:59:59.999000: SETUP_PHASE -> SIGNAL_ACTIVE
+
+------------------------------------------------------------
+  TEST 4: Invalidation Rules (SOL)
+------------------------------------------------------------
+  [PASS]  price_break_high triggers when close > previous_high
+  [PASS]  price_break_high does NOT trigger when close < previous_high
+  [PASS]  new_gcdw_cycle triggers on Green->Red
+  [PASS]  new_gcdw_cycle does NOT trigger on Green->Green
+
+------------------------------------------------------------
+  TEST 5: State Reset After Invalidation (SOL)
+------------------------------------------------------------
+  [PASS]  Reset with Green GCDW -> SETUP_PHASE ù got SETUP_PHASE
+  [PASS]  signal_time cleared
+  [PASS]  previous_high cleared
+
+============================================================
+  RESULTS: 51/51 passed, 0 failed
+============================================================
+
