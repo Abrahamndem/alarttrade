@@ -30,8 +30,10 @@ class BinanceClient:
         await self._client.aclose()
         # Close all WebSocket connections
         for ws in self._ws_connections.values():
-            if not ws.closed:
+            try:
                 await ws.close()
+            except Exception:
+                pass
         self._ws_connections.clear()
         self._ws_listeners.clear()
 
@@ -426,8 +428,10 @@ class BinanceClient:
             # Clean up connection
             if stream_name in self._ws_connections:
                 ws = self._ws_connections.pop(stream_name)
-                if not ws.closed:
+                try:
                     await ws.close()
+                except Exception:
+                    pass
                 self._ws_listeners.pop(stream_name, None)
                 # Remove the task reference
                 self._ws_listener_tasks.pop(stream_name, None)

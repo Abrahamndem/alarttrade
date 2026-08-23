@@ -307,8 +307,8 @@ async def _check_whale_accumulation(symbol: str, exchange: str = "Binance Spot")
             }
 
         # Calculate threshold for large trade: 0.5% of 24h volume in base asset
-        # Note: ticker["volume"] is base asset volume, ticker["quote_volume_24h"] is quote asset volume
-        base_volume_24h = ticker["volume"]  # This is in base asset (e.g., BTC for BTCUSDT)
+        # Note: ticker["volume_24h"] is base asset volume, ticker["quote_volume_24h"] is quote asset volume
+        base_volume_24h = ticker["volume_24h"]  # This is in base asset (e.g., BTC for BTCUSDT)
         large_trade_threshold = base_volume_24h * 0.005  # 0.5% of 24h base volume
 
         aggressive_buy_count = 0
