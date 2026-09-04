@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 from contextlib import asynccontextmanager
 import logging
+import asyncio
 from config import settings
 from api.ws_hub import ws_hub
 
@@ -47,8 +48,8 @@ async def lifespan(app: FastAPI):
     # Start background scanner
     try:
         from engine.scanner import scanner_engine
-        await scanner_engine.start()
-        logger.info("Scanner engine started")
+        asyncio.create_task(scanner_engine.start())
+        logger.info("Scanner engine started in background")
     except Exception as e:
         logger.warning(f"Scanner engine start skipped: {e}")
 

@@ -3,6 +3,7 @@ import os
 import json
 import base64
 import tempfile
+import asyncio
 import firebase_admin
 from firebase_admin import credentials, messaging
 from typing import List
@@ -58,7 +59,7 @@ class NotificationEngine:
         except Exception as e:
             logger.error(f"Failed to initialize Firebase Admin SDK: {e}")
 
-    def send_signal_notification(self, symbol: str, tokens: List[str], criteria_name: str = "Configured Setup"):
+    async def send_signal_notification(self, symbol: str, tokens: List[str], criteria_name: str = "Configured Setup"):
         """
         Sends an FCM notification to multiple device tokens indicating a valid setup.
         
@@ -106,7 +107,8 @@ class NotificationEngine:
         )
 
         try:
-            response = messaging.send_each_for_multicast(message)
+            # Run blocking Firebase SDK call in a thread to avoid freezing the event loop
+            response = await asyncio.to_thread(messaging.send_each_for_multicast, message)
             logger.info(f"Successfully sent {response.success_count} messages for {symbol}; {response.failure_count} failed.")
             
             if response.failure_count > 0:

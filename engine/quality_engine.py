@@ -348,6 +348,7 @@ async def _check_whale_accumulation(symbol: str, exchange: str = "Binance Spot")
                 "detail": detail,
             }
 
+        buy_ratio = 0.0
         # Determine if accumulation: aggressive buys significantly outweigh aggressive sells
         # Ratio of buys to total large trades > 0.7
         if large_trade_count > 0:

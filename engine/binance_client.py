@@ -374,49 +374,57 @@ class BinanceClient:
             async for message in ws:
                 try:
                     data = json.loads(message)
-                    # Extract the actual data from the wrapper format
+
+                    # Binance Spot uses: {"stream": "...", "data": {"e": "kline", "k": {...}}}
+                    # Binance Futures uses: {"e": "kline", "k": {...}} (no 'data' wrapper)
                     if 'data' in data:
                         kline_data = data['data']
-                        # Process kline data
-                        if 'k' in kline_data:
-                            kline = kline_data['k']
-                            # Format similar to REST API response for consistency
-                            formatted_kline = {
-                                'e': 'kline',   # Event type
-                                'E': kline_data['E'],  # Event time
-                                's': kline['s'],   # Symbol
-                                'k': {
-                                    't': kline['t'],  # Kline start time
-                                    'T': kline['T'],  # Kline close time
-                                    's': kline['s'],  # Symbol
-                                    'i': kline['i'],  # Interval
-                                    'f': kline['f'],  # First trade ID
-                                    'L': kline['L'],  # Last trade ID
-                                    'o': kline['o'],  # Open price
-                                    'c': kline['c'],  # Close price
-                                    'h': kline['h'],  # High price
-                                    'l': kline['l'],  # Low price
-                                    'v': kline['v'],  # Base asset volume
-                                    'n': kline['n'],  # Number of trades
-                                    'x': kline['x'],  # Is this kline closed?
-                                    'q': kline['q'],  # Quote asset volume
-                                    'V': kline['V'],  # Taker buy base asset volume
-                                    'Q': kline['Q'],  # Taker buy quote asset volume
-                                    'B': kline['B']   # Ignore
-                                }
-                            }
+                    elif 'k' in data:
+                        kline_data = data
+                    else:
+                        # Unknown format, skip
+                        continue
 
-                            # Notify all listeners
-                            for callback in self._ws_listeners.get(stream_name, []):
-                                try:
-                                    callback(formatted_kline)
-                                except Exception as e:
-                                    logger.error(f"Error in WebSocket callback: {e}")
-                        else:
-                            # Handle other message types if needed
-                            pass
+                    # Process kline data
+                    if 'k' in kline_data:
+                        kline = kline_data['k']
+                        # Format similar to REST API response for consistency
+                        formatted_kline = {
+                            'e': 'kline',   # Event type
+                            'E': kline_data.get('E', 0),  # Event time
+                            's': kline['s'],   # Symbol
+                            'k': {
+                                't': kline['t'],  # Kline start time
+                                'T': kline['T'],  # Kline close time
+                                's': kline['s'],  # Symbol
+                                'i': kline['i'],  # Interval
+                                'f': kline.get('f', 0),  # First trade ID
+                                'L': kline.get('L', 0),  # Last trade ID
+                                'o': kline['o'],  # Open price
+                                'c': kline['c'],  # Close price
+                                'h': kline['h'],  # High price
+                                'l': kline['l'],  # Low price
+                                'v': kline['v'],  # Base asset volume
+                                'n': kline.get('n', 0),  # Number of trades
+                                'x': kline['x'],  # Is this kline closed?
+                                'q': kline['q'],  # Quote asset volume
+                                'V': kline.get('V', '0'),  # Taker buy base asset volume
+                                'Q': kline.get('Q', '0'),  # Taker buy quote asset volume
+                                'B': kline.get('B', '0')   # Ignore
+                            }
+                        }
+
+                        # Notify all listeners
+                        for callback in self._ws_listeners.get(stream_name, []):
+                            try:
+                                callback(formatted_kline)
+                            except Exception as e:
+                                logger.error(f"Error in WebSocket callback: {e}")
+
                 except json.JSONDecodeError as e:
                     logger.error(f"Failed to parse WebSocket message: {e}")
+                except KeyError as e:
+                    logger.error(f"Missing key in WebSocket kline data for {stream_name}: {e}")
                 except Exception as e:
                     logger.error(f"Error processing WebSocket message: {e}")
 

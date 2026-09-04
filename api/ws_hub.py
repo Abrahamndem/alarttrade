@@ -63,7 +63,7 @@ class WatchlistWebSocketHub:
 
         # Send to all connections, remove broken ones
         dead: list[WebSocket] = []
-        for ws in self._connections:
+        for ws in list(self._connections):
             try:
                 await ws.send_text(message)
             except Exception:
@@ -79,7 +79,7 @@ class WatchlistWebSocketHub:
 
         message = json.dumps({"type": "refresh"})
         dead: list[WebSocket] = []
-        for ws in self._connections:
+        for ws in list(self._connections):
             try:
                 await ws.send_text(message)
             except Exception:

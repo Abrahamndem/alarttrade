@@ -20,6 +20,10 @@ import models
 
 logger = logging.getLogger("alarttrade.engine.scanner")
 
+def _on_task_done(task: asyncio.Task, bg_set: set):
+    bg_set.discard(task)
+    if not task.cancelled() and task.exception():
+        logger.error(f"Background task failed with exception: {task.exception()}", exc_info=task.exception())
 
 class TradingScannerEngine:
     """Background scanner that monitors watchlist coins on the 4H timeframe using WebSocket."""
@@ -68,7 +72,7 @@ class TradingScannerEngine:
         # Launch subscription manager as a background task to pick up newly added coins
         task = asyncio.create_task(self._subscription_manager())
         self._background_tasks.add(task)
-        task.add_done_callback(self._background_tasks.discard)
+        task.add_done_callback(lambda t: _on_task_done(t, self._background_tasks))
         logger.info("Scanner engine WebSocket subscription manager started")
 
     async def stop(self):
@@ -115,11 +119,15 @@ class TradingScannerEngine:
             return
 
         # Fetch initial historical data and subscribe to WebSocket streams for all tracked symbols
-        for symbol in list(self.states.keys()):
-            # Fetch initial historical candles
-            await self._initialize_candle_history(symbol)
-            # Subscribe to WebSocket stream for real-time updates
-            await self._subscribe_to_symbol_klines(symbol)
+        symbols_to_init = list(self.states.keys())
+        
+        # Concurrent fetching of historical data
+        fetch_tasks = [self._initialize_candle_history(symbol) for symbol in symbols_to_init]
+        await asyncio.gather(*fetch_tasks, return_exceptions=True)
+
+        # Concurrent subscription to streams
+        sub_tasks = [self._subscribe_to_symbol_klines(symbol) for symbol in symbols_to_init]
+        await asyncio.gather(*sub_tasks, return_exceptions=True)
 
     async def _subscription_manager(self):
         """Manage WebSocket subscriptions - periodically sync with database."""
@@ -188,7 +196,7 @@ class TradingScannerEngine:
                 # Create a task to handle the async processing and track it
                 task = asyncio.create_task(self._process_kline_update(symbol, kline_data))
                 self._background_tasks.add(task)
-                task.add_done_callback(self._background_tasks.discard)
+                task.add_done_callback(lambda t: _on_task_done(t, self._background_tasks))
 
             # Get the exchange from the state machine
             exchange = self.states[symbol].exchange if symbol in self.states else "Binance Spot"
@@ -345,8 +353,8 @@ class TradingScannerEngine:
                 'close': float(kline['c']),
                 'volume': float(kline['v']),
                 'close_time': datetime.fromtimestamp(int(kline['T']) / 1000),
-                'quote_volume': float(kline['q']),
-                'trades': int(kline['n'])
+                'quote_volume': float(kline.get('q', 0)),
+                'trades': int(kline.get('n', 0))
             }
 
             # Update candle history for this symbol
@@ -426,7 +434,7 @@ class TradingScannerEngine:
                                     c_names.append(criteria.name)
                             criteria_str = ", ".join(c_names) if c_names else "Configured Setup"
                             
-                            notification_engine.send_signal_notification(symbol, fcm_tokens, criteria_name=criteria_str)
+                            await notification_engine.send_signal_notification(symbol, fcm_tokens, criteria_name=criteria_str)
                         else:
                             logger.info(f"No active FCM tokens to notify for {symbol}.")
 
