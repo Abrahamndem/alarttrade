@@ -221,6 +221,30 @@ async def add_coin(coin: WatchlistCoinCreate, current_user: models.User = Depend
     db.commit()
     db.refresh(new_coin)
 
+    # Immediately notify the scanner engine to pick it up instead of waiting 30 seconds
+    try:
+        from engine.scanner import scanner_engine, _on_task_done
+        import asyncio
+        if scanner_engine._running:
+            scanner_engine.add_symbol(
+                symbol, 
+                initial_state, 
+                0.0, 
+                criteria_ids=coin.criteria_ids, 
+                invalidation_ids=coin.invalidation_ids, 
+                exchange=coin.exchange
+            )
+            # Run the initialization and subscription in the background
+            async def _init_and_sub():
+                await scanner_engine._initialize_candle_history(symbol)
+                await scanner_engine._subscribe_to_symbol_klines(symbol)
+            
+            task = asyncio.create_task(_init_and_sub())
+            scanner_engine._background_tasks.add(task)
+            task.add_done_callback(lambda t: _on_task_done(t, scanner_engine._background_tasks))
+    except Exception as e:
+        logger.error(f"Failed to instantly notify scanner for {symbol}: {e}")
+
     # Hydrate with live price for response
     response_dict = {
         "symbol": new_coin.symbol,

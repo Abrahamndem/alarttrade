@@ -330,9 +330,7 @@ class TradingScannerEngine:
             return
 
         try:
-            # Only process closed klines (finalized candles)
-            if not kline_data.get('k', {}).get('x', False):
-                return
+            is_closed = kline_data.get('k', {}).get('x', False)
 
             # Extract kline data
             kline = kline_data['k']
@@ -344,7 +342,6 @@ class TradingScannerEngine:
                 return
 
             # Convert WebSocket kline format to match our expected format
-            # Convert timestamps from milliseconds to datetime objects (matching REST API format)
             candle = {
                 'open_time': datetime.fromtimestamp(int(kline['t']) / 1000),
                 'open': float(kline['o']),
@@ -361,8 +358,11 @@ class TradingScannerEngine:
             if symbol not in self._candle_history:
                 self._candle_history[symbol] = deque(maxlen=self._history_limit)
 
-            # Add the new candle to history (deque automatically drops oldest)
-            self._candle_history[symbol].append(candle)
+            # If the current candle matches the last one's open_time, update it. Otherwise, append.
+            if len(self._candle_history[symbol]) > 0 and self._candle_history[symbol][-1]['open_time'] == candle['open_time']:
+                self._candle_history[symbol][-1] = candle
+            else:
+                self._candle_history[symbol].append(candle)
 
             # Get or create state for this symbol
             if symbol not in self.states:
@@ -373,7 +373,6 @@ class TradingScannerEngine:
             old_high = state_machine.previous_high
 
             # Analyze the candle data using our historical candles for technical indicators
-            # Convert deque back to list for technical indicator functions
             analysis = analyze_candle_data(list(self._candle_history[symbol]))
 
             if "error" in analysis:

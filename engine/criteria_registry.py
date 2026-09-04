@@ -332,21 +332,66 @@ class GcdwBearishTriggerCriteria(BaseCriteria):
             return "SETUP_PHASE"
         return "IDLE"
 
+class SarMonitoringCriteria(BaseCriteria):
+    """
+    Parabolic SAR Monitoring
+    
+    1. Initial check: If SAR is red/bearish, enter SETUP_PHASE (Monitoring). If green/bullish, enter IDLE.
+    2. While IDLE, if SAR turns red/bearish, enter SETUP_PHASE (Monitoring).
+    3. While in SETUP_PHASE, if SAR turns green/bullish, trigger SIGNAL_ACTIVE (Alarm).
+    """
+
+    @property
+    def id(self) -> str:
+        return "sar_monitoring"
+
+    @property
+    def name(self) -> str:
+        return "4H Smart Money"
+
+    def evaluate_setup(self, analysis: Dict, state_data: Dict) -> Optional[str]:
+        current_state = state_data["state"]
+        sar_is_bearish = analysis.get("sar_is_bearish", False)
+
+        # IDLE -> SETUP_PHASE (SAR is Red)
+        if current_state in ["IDLE", "WAITING_RED", "RED_DETECTED"]:
+            if sar_is_bearish:
+                logger.info("SarMonitoring: SAR is Red (Bearish). Entering SETUP_PHASE (Monitoring).")
+                return "SETUP_PHASE"
+            return None
+
+        # SETUP_PHASE -> SIGNAL_ACTIVE (SAR flips to Green)
+        if current_state == "SETUP_PHASE":
+            if not sar_is_bearish:
+                logger.info("SarMonitoring: SAR flipped to Green (Bullish). SIGNAL ACTIVE.")
+                return "SIGNAL_ACTIVE"
+            return None
+
+        return None
+
+    def get_initial_state(self, analysis: Dict) -> str:
+        sar_is_bearish = analysis.get("sar_is_bearish", False)
+        if sar_is_bearish:
+            return "SETUP_PHASE"
+        return "IDLE"
+
 # ────────────────────────────────────────────
 #  Registries (add new rules here)
 # ────────────────────────────────────────────
 
 # Instantiate all available rules
 # _gcdw_sar_cloud = GcdwSarCloudCriteria()
-_gcdw_middle_line_break = GcdwMiddleLineBreakConfirmationCriteria()
-_gcdw_bearish_trigger = GcdwBearishTriggerCriteria()
+# _gcdw_middle_line_break = GcdwMiddleLineBreakConfirmationCriteria()
+# _gcdw_bearish_trigger = GcdwBearishTriggerCriteria()
+_sar_monitoring = SarMonitoringCriteria()
 _price_break_high = PriceBreakHighInvalidation()
 _new_gcdw_cycle = NewGcdwCycleInvalidation()
 
 CRITERIA_REGISTRY: Dict[str, BaseCriteria] = {
     # _gcdw_sar_cloud.id: _gcdw_sar_cloud,
-    _gcdw_middle_line_break.id: _gcdw_middle_line_break,
-    _gcdw_bearish_trigger.id: _gcdw_bearish_trigger,
+    # _gcdw_middle_line_break.id: _gcdw_middle_line_break,
+    # _gcdw_bearish_trigger.id: _gcdw_bearish_trigger,
+    _sar_monitoring.id: _sar_monitoring,
 }
 
 INVALIDATION_REGISTRY: Dict[str, BaseInvalidation] = {
