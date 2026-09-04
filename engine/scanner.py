@@ -238,29 +238,6 @@ class TradingScannerEngine:
                 last_closed = candles[-2]
                 forming = candles[-1]
                 
-                fake_kline_data = {
-                    'k': {
-                        'x': True,
-                        's': symbol + 'USDT' if not symbol.endswith('USDT') else symbol,
-                        't': int(last_closed['open_time'].timestamp() * 1000),
-                        'T': int(last_closed['close_time'].timestamp() * 1000),
-                        'o': str(last_closed['open']),
-                        'h': str(last_closed['high']),
-                        'l': str(last_closed['low']),
-                        'c': str(last_closed['close']),
-                        'v': str(last_closed['volume']),
-                        'q': str(last_closed['quote_volume']),
-                        'n': str(last_closed['trades']),
-                    }
-                }
-                
-                # Process the last closed candle
-                self._candle_history[symbol] = deque(candles[:-1], maxlen=self._history_limit)  # Exclude the forming candle for this evaluation
-                await self._process_kline_update(symbol, fake_kline_data)
-                
-                # Restore the forming candle so it can be updated by the websocket.
-                self._candle_history[symbol].append(forming)
-                
                 # ── GC ENGULFING immediate confirmation ──
                 # GC ENGULFING requires two candles:
                 #   Candle N closes above GCDW → SETUP_PHASE
@@ -327,6 +304,10 @@ class TradingScannerEngine:
     async def _process_kline_update(self, symbol: str, kline_data: dict):
         """Process incoming kline data from WebSocket."""
         if not self._running:
+            return
+            
+        # Ignore ticks for symbols we are no longer monitoring
+        if symbol not in self.states:
             return
 
         try:
